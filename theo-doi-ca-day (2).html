@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Theo dõi ca dạy gia sư</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+
+    :root {
+      --bg: #faf7f5;
+      --card: #ffffff;
+      --text: #4a3f35;
+      --muted: #9c8b7e;
+      --border: #efe6df;
+      --pink-soft: #fdf0f0;
+      --mint-soft: #eef8f4;
+      --lavender-soft: #f5f0fb;
+      --peach-soft: #fdf4f0;
+      --accent: #e8a0a0;
+      --accent-dark: #c47d7d;
+      --mint: #8fbcab;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Be Vietnam Pro', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 48px;
+    }
+
+    header {
+      background: linear-gradient(135deg, #f8c4c4 0%, #d4c1ec 50%, #b8e0d2 100%);
+      padding: 18px 16px 14px;
+      text-align: center;
+    }
+    header h1 { font-size: 1.28rem; font-weight: 700; color: #5c4a42; }
+    header p { font-size: 0.8rem; color: #7a6a60; margin-top: 3px; }
+
+    .tabs {
+      display: flex;
+      background: white;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .tab {
+      flex: 1;
+      min-width: 96px;
+      padding: 12px 6px;
+      text-align: center;
+      font-weight: 600;
+      font-size: 0.83rem;
+      color: var(--muted);
+      cursor: pointer;
+      border: none;
+      background: none;
+      border-bottom: 3px solid transparent;
+      white-space: nowrap;
+    }
+    .tab.active {
+      color: var(--accent-dark);
+      border-bottom-color: var(--accent);
+      background: var(--pink-soft);
+    }
+
+    .container { max-width: 920px; margin: 0 auto; padding: 14px; }
+
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+    }
+    .card h2 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: #5c4a42;
+    }
+
+    .month-nav {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .month-nav button {
+      width: 34px; height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: white;
+      font-size: 1.05rem;
+      color: #8a7a70;
+      cursor: pointer;
+    }
+    .month-label {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: #5c4a42;
+      min-width: 120px;
+      text-align: center;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .stat {
+      background: var(--pink-soft);
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+    .stat.mint { background: var(--mint-soft); }
+    .stat.lavender { background: var(--lavender-soft); }
+    .stat .num { font-size: 1.15rem; font-weight: 700; color: #5c4a42; }
+    .stat .label { font-size: 0.7rem; color: var(--muted); margin-top: 1px; }
+
+    /* Calendar */
+    .cal-wrap { overflow-x: auto; }
+    .cal {
+      width: 100%;
+      min-width: 300px;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    .cal th {
+      padding: 7px 2px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #8a6a5a;
+      text-align: center;
+      background: var(--lavender-soft);
+    }
+    .cal td {
+      border: 1px solid var(--border);
+      vertical-align: top;
+      height: 82px;
+      padding: 3px;
+      background: #fff;
+      cursor: pointer;
+    }
+    .cal td:hover { background: var(--peach-soft); }
+    .cal td.other { background: #f9f6f4; opacity: 0.4; cursor: default; }
+    .cal td.today { background: var(--mint-soft); }
+    .cal td.selected {
+      background: var(--pink-soft);
+      box-shadow: inset 0 0 0 2px var(--accent);
+    }
+    .cal .day-num {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #8a6a5a;
+      margin-bottom: 2px;
+    }
+    .cal .chip {
+      display: block;
+      font-size: 0.62rem;
+      font-weight: 600;
+      padding: 1px 3px;
+      border-radius: 3px;
+      margin-bottom: 1px;
+      background: #f5d0c5;
+      color: #6a4a40;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Day editor */
+    .day-editor {
+      display: none;
+      margin-top: 12px;
+      padding: 14px;
+      background: var(--peach-soft);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+    .day-editor.show { display: block; }
+    .day-editor h3 {
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+      color: #5c4a42;
+    }
+
+    .class-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: white;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      margin-bottom: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .class-option:hover { border-color: #e0b8b8; }
+    .class-option.on {
+      border-color: var(--accent);
+      background: #fff5f5;
+    }
+    .class-option .check {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      border: 2px solid #d0c0b8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      flex-shrink: 0;
+      color: transparent;
+    }
+    .class-option.on .check {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+    }
+    .class-option .cname {
+      flex: 1;
+      font-weight: 600;
+      font-size: 0.88rem;
+    }
+    .class-option .amt-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .class-option .amt-wrap input {
+      width: 90px;
+      padding: 5px 8px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      text-align: right;
+    }
+    .class-option .amt-wrap input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .class-option .amt-wrap span {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .btn {
+      padding: 9px 16px;
+      border: none;
+      border-radius: 10px;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.87rem;
+      cursor: pointer;
+    }
+    .btn-save { background: var(--mint); color: white; }
+    .btn-ghost {
+      background: white;
+      color: #8a6a5a;
+      border: 1px solid var(--border);
+    }
+
+    /* Data tables */
+    table.data {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    table.data th, table.data td {
+      padding: 9px 7px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    table.data th {
+      background: var(--lavender-soft);
+      font-weight: 600;
+      color: #6b5b7a;
+    }
+    table.data .right { text-align: right; }
+    table.data tr.total td {
+      font-weight: 700;
+      background: var(--mint-soft);
+      border-bottom: none;
+    }
+    .dates-list { font-size: 0.78rem; color: #7a6a60; line-height: 1.35; }
+
+    /* Editable amount in summaries */
+    .edit-amt {
+      width: 88px;
+      padding: 4px 6px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      text-align: right;
+    }
+    .edit-amt:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    /* Class management */
+    .class-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .class-row:last-child { border-bottom: none; }
+    .class-row input.name-inp {
+      flex: 1;
+      min-width: 120px;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .class-row input.price-inp {
+      width: 100px;
+      padding: 7px 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      text-align: right;
+    }
+    .class-row input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .btn-remove {
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      border: none;
+      background: #f5d0c5;
+      color: #a07060;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 22px 10px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    .note {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 8px;
+      line-height: 1.4;
+    }
+    .add-class-bar {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .add-class-bar input {
+      flex: 1;
+      min-width: 130px;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 0.88rem;
+    }
+
+    @media (max-width: 560px) {
+      .stats { grid-template-columns: 1fr 1fr; }
+      .cal td { height: 70px; }
+      .class-option { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Theo dõi ca dạy</h1>
+    <p>Chọn ngày • Chọn lớp • Chỉnh tiền linh hoạt</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="cal">Lịch tháng</button>
+    <button class="tab" data-tab="week">Theo tuần</button>
+    <button class="tab" data-tab="month">Chốt tháng</button>
+    <button class="tab" data-tab="classes">Lớp & giá</button>
+  </div>
+
+  <div class="container">
+
+    <!-- Lịch tháng -->
+    <div id="tab-cal" class="tab-content">
+      <div class="month-nav">
+        <button id="prev-m">‹</button>
+        <div class="month-label" id="label-m">Tháng</div>
+        <button id="next-m">›</button>
+      </div>
+
+      <div class="stats" style="grid-template-columns: 1fr 1fr;">
+        <div class="stat">
+          <div class="num" id="s-total">0</div>
+          <div class="label">Tổng ca</div>
+        </div>
+        <div class="stat lavender">
+          <div class="num" id="s-days">0</div>
+          <div class="label">Số ngày dạy</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Lịch tháng — bấm ngày để chọn lớp</h2>
+        <div class="cal-wrap">
+          <table class="cal">
+            <thead>
+              <tr>
+                <th>T2</th><th>T3</th><th>T4</th><th>T5</th><th>T6</th><th>T7</th><th>CN</th>
+              </tr>
+            </thead>
+            <tbody id="cal-body"></tbody>
+          </table>
+        </div>
+
+        <div class="day-editor" id="day-editor">
+          <h3 id="editor-title">Ngày ...</h3>
+          <div id="class-options"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <button class="btn btn-save" id="btn-save-day">Lưu ngày này</button>
+            <button class="btn btn-ghost" id="btn-close-editor">Đóng</button>
+          </div>
+          <p class="note">Bấm vào dòng lớp để chọn. Có thể sửa số tiền ngay bên cạnh (mặc định lấy từ đơn giá lớp).</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Theo tuần -->
+    <div id="tab-week" class="tab-content" style="display:none">
+      <div class="month-nav">
+        <button id="prev-w">‹</button>
+        <div class="month-label" id="label-w">Tháng</div>
+        <button id="next-w">›</button>
+      </div>
+      <div id="week-content"></div>
+    </div>
+
+    <!-- Chốt tháng -->
+    <div id="tab-month" class="tab-content" style="display:none">
+      <div class="month-nav">
+        <button id="prev-mo">‹</button>
+        <div class="month-label" id="label-mo">Tháng</div>
+        <button id="next-mo">›</button>
+      </div>
+      <div class="card">
+        <h2>Chốt ca theo lớp</h2>
+        <div style="overflow-x:auto">
+          <table class="data">
+            <thead>
+              <tr>
+                <th>Lớp</th>
+                <th class="right">Số ca / Công</th>
+                <th>Các ngày dạy</th>
+                <th class="right">Thành tiền</th>
+              </tr>
+            </thead>
+            <tbody id="month-body"></tbody>
+          </table>
+        </div>
+        <p class="note">Tiền từng ca có thể chỉnh ở Lịch tháng (khi chọn ngày).</p>
+      </div>
+      <div class="card" style="background: var(--mint-soft); border-color: #c5e6d8;">
+        <h2>Tổng tiền tháng</h2>
+        <div style="font-size: 1.6rem; font-weight: 700; color: #3d6b5a;" id="month-total">0đ</div>
+        <p class="note" id="month-note"></p>
+      </div>
+    </div>
+
+    <!-- Lớp & giá -->
+    <div id="tab-classes" class="tab-content" style="display:none">
+      <div class="card">
+        <h2>Danh sách lớp & đơn giá mặc định</h2>
+        <div id="class-list"></div>
+        <div class="add-class-bar">
+          <input type="text" id="new-class-name" placeholder="Tên lớp mới..." />
+          <button class="btn btn-ghost" id="btn-add-class">Thêm lớp</button>
+        </div>
+        <div style="margin-top:12px">
+          <button class="btn btn-save" id="btn-save-classes">Lưu thay đổi</button>
+        </div>
+        <p class="note">Có thể sửa tên lớp và đơn giá mặc định. Khi chọn lớp ở lịch, tiền sẽ lấy theo đơn giá này (vẫn sửa được từng ca).</p>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const DEFAULT_CLASSES = [
+      "Thu TA 10", "Bình TA 11", "Grapeseed", "Phong TA 6",
+      "Dũng - Khải TA 5-7", "Lớp Movers", "Lớp 1", "Lớp 5-6"
+    ];
+
+    let year = new Date().getFullYear();
+    let month = new Date().getMonth();
+    let classes = [];           // { name, price }
+    let sessions = [];          // { id, date, className, amount }
+    let selectedDate = null;
+
+    function load() {
+      try {
+        const c = JSON.parse(localStorage.getItem("tutor4_classes") || "null");
+        const s = JSON.parse(localStorage.getItem("tutor4_sessions") || "null");
+        classes = (c && c.length) ? c : DEFAULT_CLASSES.map(n => ({ name: n, price: 0 }));
+        sessions = Array.isArray(s) ? s : [];
+        // migrate old sessions without amount
+        sessions.forEach(s => {
+          if (s.amount == null) s.amount = getPrice(s.className);
+        });
+      } catch (e) {
+        classes = DEFAULT_CLASSES.map(n => ({ name: n, price: 0 }));
+        sessions = [];
+      }
+    }
+    function saveClasses() { localStorage.setItem("tutor4_classes", JSON.stringify(classes)); }
+    function saveSessions() { localStorage.setItem("tutor4_sessions", JSON.stringify(sessions)); }
+
+    function pad(n) { return n < 10 ? "0" + n : "" + n; }
+    function money(n) { return (Number(n) || 0).toLocaleString("vi-VN") + "đ"; }
+    function monthLabel() { return `Tháng ${month + 1}/${year}`; }
+    function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+    function getPrice(name) {
+      const c = classes.find(x => x.name === name);
+      return c ? (Number(c.price) || 0) : 0;
+    }
+    function getMonthSessions() {
+      const prefix = `${year}-${pad(month + 1)}-`;
+      return sessions.filter(s => s.date && s.date.startsWith(prefix));
+    }
+    function sessionsOnDate(dateStr) {
+      return sessions.filter(s => s.date === dateStr);
+    }
+
+    function updateLabels() {
+      const l = monthLabel();
+      ["label-m", "label-w", "label-mo"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = l;
+      });
+    }
+
+    // ===== CALENDAR =====
+    function renderCalendar() {
+      const body = document.getElementById("cal-body");
+      const first = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0).getDate();
+      const startDay = (first.getDay() + 6) % 7;
+      const today = new Date();
+      const todayStr = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
+
+      let html = "", day = 1;
+      for (let w = 0; w < 6; w++) {
+        html += "<tr>";
+        for (let d = 0; d < 7; d++) {
+          const idx = w * 7 + d;
+          if (idx < startDay || day > lastDay) {
+            html += `<td class="other"></td>`;
+          } else {
+            const dateStr = `${year}-${pad(month+1)}-${pad(day)}`;
+            const ds = sessionsOnDate(dateStr);
+            let cls = "";
+            if (dateStr === todayStr) cls += " today";
+            if (dateStr === selectedDate) cls += " selected";
+            html += `<td class="${cls}" onclick="selectDay('${dateStr}')">
+              <div class="day-num">${day}</div>`;
+            ds.forEach(s => {
+              html += `<span class="chip">${s.className}</span>`;
+            });
+            html += `</td>`;
+            day++;
+          }
+        }
+        html += "</tr>";
+        if (day > lastDay) break;
+      }
+      body.innerHTML = html;
+
+      const list = getMonthSessions();
+      const uniqueDays = new Set(list.map(s => s.date)).size;
+      document.getElementById("s-total").textContent = list.length;
+      document.getElementById("s-days").textContent = uniqueDays;
+    }
+
+    window.selectDay = function(dateStr) {
+      selectedDate = dateStr;
+      renderCalendar();
+      openEditor(dateStr);
+    };
+
+    function openEditor(dateStr) {
+      const editor = document.getElementById("day-editor");
+      editor.classList.add("show");
+      const d = new Date(dateStr + "T12:00:00");
+      const names = ["CN","Thứ 2","Thứ 3","Thứ 4","Thứ 5","Thứ 6","Thứ 7"];
+      document.getElementById("editor-title").textContent =
+        `${names[d.getDay()]} · ${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`;
+
+      const existing = {};
+      sessionsOnDate(dateStr).forEach(s => { existing[s.className] = s.amount; });
+
+      const box = document.getElementById("class-options");
+      box.innerHTML = classes.map(c => {
+        const on = existing.hasOwnProperty(c.name);
+        const amt = on ? existing[c.name] : (c.price || 0);
+        return `
+          <div class="class-option ${on ? "on" : ""}" data-name="${c.name}">
+            <div class="check">✓</div>
+            <div class="cname">${c.name}</div>
+            <div class="amt-wrap">
+              <input type="number" min="0" step="10000" value="${amt}" onclick="event.stopPropagation()" />
+              <span>đ</span>
+            </div>
+          </div>`;
+      }).join("");
+
+      box.querySelectorAll(".class-option").forEach(row => {
+        row.addEventListener("click", (e) => {
+          if (e.target.tagName === "INPUT") return;
+          row.classList.toggle("on");
+        });
+      });
+    }
+
+    document.getElementById("btn-save-day").onclick = () => {
+      if (!selectedDate) return;
+      sessions = sessions.filter(s => s.date !== selectedDate);
+      document.querySelectorAll("#class-options .class-option.on").forEach(row => {
+        const name = row.dataset.name;
+        const inp = row.querySelector("input");
+        const amount = parseInt(inp.value) || 0;
+        sessions.push({ id: uid(), date: selectedDate, className: name, amount });
+      });
+      saveSessions();
+      renderCalendar();
+      document.getElementById("day-editor").classList.remove("show");
+      selectedDate = null;
+    };
+
+    document.getElementById("btn-close-editor").onclick = () => {
+      document.getElementById("day-editor").classList.remove("show");
+      selectedDate = null;
+      renderCalendar();
+    };
+
+    // ===== WEEK =====
+    function renderWeek() {
+      const list = getMonthSessions();
+      const weeks = {};
+      list.forEach(s => {
+        const d = new Date(s.date + "T12:00:00");
+        const day = d.getDay() || 7;
+        const mon = new Date(d);
+        mon.setDate(d.getDate() - day + 1);
+        const key = `${mon.getFullYear()}-${pad(mon.getMonth()+1)}-${pad(mon.getDate())}`;
+        if (!weeks[key]) weeks[key] = [];
+        weeks[key].push(s);
+      });
+
+      const container = document.getElementById("week-content");
+      if (!Object.keys(weeks).length) {
+        container.innerHTML = `<div class="card"><div class="empty">Chưa có ca nào</div></div>`;
+        return;
+      }
+
+      let html = "";
+      Object.keys(weeks).sort().forEach(key => {
+        const items = weeks[key];
+        const mon = new Date(key + "T12:00:00");
+        const sun = new Date(mon);
+        sun.setDate(mon.getDate() + 6);
+        const total = items.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+
+        // group by class
+        const byClass = {};
+        items.forEach(s => {
+          if (!byClass[s.className]) byClass[s.className] = { count: 0, money: 0 };
+          byClass[s.className].count++;
+          byClass[s.className].money += Number(s.amount) || 0;
+        });
+
+        html += `<div class="card">
+          <h2>Tuần ${pad(mon.getDate())}/${pad(mon.getMonth()+1)} → ${pad(sun.getDate())}/${pad(sun.getMonth()+1)}</h2>
+          <div class="stats" style="margin-bottom:10px">
+            <div class="stat"><div class="num">${items.length}</div><div class="label">Ca</div></div>
+            <div class="stat mint"><div class="num">${money(total)}</div><div class="label">Tiền</div></div>
+            <div class="stat lavender"><div class="num">${Object.keys(byClass).length}</div><div class="label">Lớp</div></div>
+          </div>
+          <table class="data">
+            <thead><tr><th>Lớp</th><th class="right">Số ca</th><th class="right">Thành tiền</th></tr></thead>
+            <tbody>`;
+        Object.keys(byClass).sort().forEach(cls => {
+          html += `<tr>
+            <td>${cls}</td>
+            <td class="right">${byClass[cls].count}</td>
+            <td class="right">${money(byClass[cls].money)}</td>
+          </tr>`;
+        });
+        html += `</tbody></table></div>`;
+      });
+      container.innerHTML = html;
+    }
+
+    // ===== MONTH =====
+    function renderMonth() {
+      const list = getMonthSessions();
+      const byClass = {};
+      list.forEach(s => {
+        if (!byClass[s.className]) byClass[s.className] = { items: [], money: 0 };
+        const d = new Date(s.date + "T12:00:00");
+        byClass[s.className].items.push({ day: d.getDate(), amount: Number(s.amount) || 0 });
+        byClass[s.className].money += Number(s.amount) || 0;
+      });
+
+      let totalMoney = 0, totalCount = 0;
+      let html = "";
+      Object.keys(byClass).sort().forEach(cls => {
+        const info = byClass[cls];
+        totalMoney += info.money;
+
+        // Grapeseed đặc biệt: < 200000 = 1 công, >= 200000 = 1.5 công
+        if (cls === "Grapeseed") {
+          let cong = 0;
+          const dateParts = [];
+          info.items.sort((a,b) => a.day - b.day).forEach(item => {
+            const isOne = item.amount < 200000;
+            const c = isOne ? 1 : 1.5;
+            cong += c;
+            dateParts.push(isOne ? `${item.day} (1)` : `${item.day}`);
+          });
+          totalCount += cong;
+          html += `<tr>
+            <td>${cls}</td>
+            <td class="right">${cong}</td>
+            <td><span class="dates-list">${dateParts.join(", ")}</span></td>
+            <td class="right">${money(info.money)}</td>
+          </tr>`;
+        } else {
+          const dates = info.items.map(i => i.day).sort((a,b) => a - b);
+          const count = dates.length;
+          totalCount += count;
+          html += `<tr>
+            <td>${cls}</td>
+            <td class="right">${count}</td>
+            <td><span class="dates-list">${dates.join(", ")}</span></td>
+            <td class="right">${money(info.money)}</td>
+          </tr>`;
+        }
+      });
+      html += `<tr class="total">
+        <td>Tổng cộng</td>
+        <td class="right">${totalCount}</td>
+        <td></td>
+        <td class="right">${money(totalMoney)}</td>
+      </tr>`;
+
+      document.getElementById("month-body").innerHTML = html ||
+        `<tr><td colspan="4" class="empty">Chưa có ca nào</td></tr>`;
+      document.getElementById("month-total").textContent = money(totalMoney);
+      document.getElementById("month-note").textContent = totalCount
+        ? `Đã ghi nhận ${totalCount} ca/công trong tháng ${month+1}/${year}.`
+        : "Chưa có ca nào.";
+    }
+
+    // ===== CLASSES =====
+    function renderClasses() {
+      const box = document.getElementById("class-list");
+      if (!classes.length) {
+        box.innerHTML = `<div class="empty">Chưa có lớp</div>`;
+        return;
+      }
+      box.innerHTML = classes.map((c, i) => `
+        <div class="class-row">
+          <input class="name-inp" data-idx="${i}" value="${c.name}" />
+          <input class="price-inp" type="number" min="0" step="10000" data-idx="${i}" value="${c.price || ""}" placeholder="0" />
+          <span style="font-size:0.78rem;color:var(--muted)">đ/ca</span>
+          <button class="btn-remove" onclick="removeClass(${i})">×</button>
+        </div>
+      `).join("");
+    }
+
+    window.removeClass = function(idx) {
+      if (!confirm("Xóa lớp này?")) return;
+      classes.splice(idx, 1);
+      saveClasses();
+      renderClasses();
+    };
+
+    document.getElementById("btn-add-class").onclick = () => {
+      const name = document.getElementById("new-class-name").value.trim();
+      if (!name) return;
+      if (classes.some(c => c.name === name)) { alert("Lớp đã có"); return; }
+      classes.push({ name, price: 0 });
+      saveClasses();
+      document.getElementById("new-class-name").value = "";
+      renderClasses();
+    };
+
+    document.getElementById("btn-save-classes").onclick = () => {
+      const nameInps = document.querySelectorAll("#class-list .name-inp");
+      const priceInps = document.querySelectorAll("#class-list .price-inp");
+      nameInps.forEach(inp => {
+        const i = parseInt(inp.dataset.idx);
+        const newName = inp.value.trim();
+        if (newName && newName !== classes[i].name) {
+          // update sessions that used old name
+          const oldName = classes[i].name;
+          sessions.forEach(s => { if (s.className === oldName) s.className = newName; });
+          classes[i].name = newName;
+        }
+      });
+      priceInps.forEach(inp => {
+        const i = parseInt(inp.dataset.idx);
+        classes[i].price = parseInt(inp.value) || 0;
+      });
+      saveClasses();
+      saveSessions();
+      alert("Đã lưu");
+      renderCalendar();
+    };
+
+    // ===== NAV & TABS =====
+    function changeMonth(delta) {
+      month += delta;
+      if (month > 11) { month = 0; year++; }
+      if (month < 0) { month = 11; year--; }
+      selectedDate = null;
+      document.getElementById("day-editor").classList.remove("show");
+      updateLabels();
+      renderCalendar();
+      renderWeek();
+      renderMonth();
+    }
+    document.getElementById("prev-m").onclick = () => changeMonth(-1);
+    document.getElementById("next-m").onclick = () => changeMonth(1);
+    document.getElementById("prev-w").onclick = () => changeMonth(-1);
+    document.getElementById("next-w").onclick = () => changeMonth(1);
+    document.getElementById("prev-mo").onclick = () => changeMonth(-1);
+    document.getElementById("next-mo").onclick = () => changeMonth(1);
+
+    document.querySelectorAll(".tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        document.querySelectorAll(".tab-content").forEach(c => c.style.display = "none");
+        document.getElementById("tab-" + tab.dataset.tab).style.display = "block";
+        if (tab.dataset.tab === "week") renderWeek();
+        if (tab.dataset.tab === "month") renderMonth();
+        if (tab.dataset.tab === "classes") renderClasses();
+      });
+    });
+
+    load();
+    updateLabels();
+    renderCalendar();
+    renderClasses();
+  </script>
+</body>
+</html>
